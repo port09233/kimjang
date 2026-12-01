@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#b8322a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="김장 계산기">
+<title>김장 계산기</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23b8322a'/%3E%3Ctext x='50' y='68' text-anchor='middle' font-size='54' font-weight='700' fill='%23fff' font-family='sans-serif'%3E김%3C/text%3E%3C/svg%3E">
+<style>
+:root{--ink:#2b2522;--muted:#857a74;--line:#ece4df;--bg:#faf6f2;--red:#b8322a;--red-soft:#fbe9e6;--green:#2f8f4e;--green-soft:#e7f4ec;--amber:#a86a00;--amber-soft:#fff3dc;--card:#fff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;font-size:17px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+header.top{position:sticky;top:0;z-index:5;background:var(--red);color:#fff;display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top))}
+header.top input{flex:1;min-width:0;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:10px;color:#fff;font-size:19px;font-weight:800;padding:8px 10px;outline:none}
+header.top input::placeholder{color:rgba(255,255,255,.7)}
+.hbtn{height:44px;min-width:44px;padding:0 12px;border:0;border-radius:10px;background:rgba(255,255,255,.18);color:#fff;font-weight:800;font-size:15px;white-space:nowrap}
+main{max-width:640px;margin:0 auto;padding:14px 14px 110px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.muted{color:var(--muted)} .small{font-size:14px}
+.inrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.stepper{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.stepper button{width:48px;height:50px;border:0;background:#f6f1ed;font-size:24px;font-weight:700;color:var(--red)}
+.stepper input{width:64px;height:50px;border:0;text-align:center;font-size:22px;font-weight:800;outline:none}
+.seg{display:flex;gap:6px}
+.seg button{height:50px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-weight:700}
+.seg button.on{background:var(--red);border-color:var(--red);color:#fff}
+.total{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+.total .big{font-size:30px;font-weight:900;color:var(--red);line-height:1.1}
+.tabs{display:flex;gap:6px;margin:4px 0 12px;position:sticky;top:calc(64px + env(safe-area-inset-top));z-index:4;background:var(--bg);padding:6px 0}
+.tabs button{flex:1;height:48px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-weight:800;font-size:16px}
+.tabs button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.grp{font-size:14px;font-weight:800;color:var(--muted);margin:16px 4px 6px}
+.item{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.item.bought{background:#f5f8f5}
+.item.bought .nm{text-decoration:line-through;color:var(--muted)}
+.chk{width:28px;height:28px;border-radius:8px;border:2px solid #cfc5bf;background:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;color:#fff;padding:0}
+.chk.on{background:var(--green);border-color:var(--green)}
+.nm{font-weight:800;font-size:17px}
+.qty{font-weight:900;font-size:18px;color:var(--red);text-align:right;white-space:nowrap}
+.sub{grid-column:2 / 4;font-size:13px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.badge{font-size:11px;font-weight:800;padding:1px 7px;border-radius:20px;background:var(--amber-soft);color:var(--amber)}
+.price{grid-column:2 / 4;display:flex;align-items:center;gap:6px}
+.price input{flex:1;min-width:0;height:40px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;text-align:right;font-size:16px;outline:none;background:#fffdfb}
+.price input:focus{border-color:var(--red)}
+.edit{grid-column:1 / 4;display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px;padding-top:8px;border-top:1px dashed var(--line)}
+.edit input,.edit select{height:40px;border:1.5px solid var(--line);border-radius:10px;padding:0 8px;background:#fff;font-size:15px}
+.edit .del{margin-left:auto;height:40px;border:1.5px solid #f0c6c2;color:var(--red);background:#fff;border-radius:10px;padding:0 12px;font-weight:700}
+.step{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.step.done{opacity:.6}
+.step-h{display:flex;align-items:center;gap:10px}
+.no{flex:none;width:36px;height:36px;border-radius:50%;background:var(--red);color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:17px}
+.step.done .no{background:var(--green)}
+.step-h b{font-size:18px;flex:1}
+.time{font-size:13px;font-weight:800;padding:3px 9px;border-radius:20px;background:var(--red-soft);color:var(--red);white-space:nowrap}
+.tip{font-size:14px;color:var(--muted);margin:8px 0 2px 46px}
+.mats{list-style:none;margin:8px 0 0 46px;padding:0}
+.mats li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #f4eeea;font-size:16px}
+.mats li:last-child{border-bottom:0}
+.mats li span:last-child{font-weight:800;white-space:nowrap}
+.mats li .lb{font-size:12px;color:var(--muted);margin-left:4px;font-weight:600}
+.donebtn{margin:10px 0 0 46px;height:42px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-weight:700}
+.step.done .donebtn{background:var(--green);border-color:var(--green);color:#fff}
+.btn{height:52px;border-radius:14px;border:0;font-size:17px;font-weight:800;padding:0 16px}
+.btn.full{width:100%;margin-bottom:10px}
+.btn.red{background:var(--red);color:#fff}
+.btn.ghost{background:#fff;border:1.5px solid var(--line)}
+.btn.kakao{background:#FEE500;color:#3a1d1d}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(612px,calc(100% - 28px));display:flex;gap:8px;z-index:6}
+.fab .btn{flex:1;box-shadow:0 6px 18px rgba(0,0,0,.16)}
+textarea.memo{width:100%;min-height:80px;border:1.5px solid var(--line);border-radius:12px;padding:10px;font-size:16px;outline:none;resize:vertical}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:20;display:none;align-items:flex-end;justify-content:center}
+.sheet-bg.on{display:flex}
+.sheet{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom))}
+.sheet-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.sheet-h b{font-size:19px}
+.x{width:44px;height:44px;border:0;background:none;font-size:22px;color:var(--muted)}
+.rec{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
+.rec .t{font-weight:800;font-size:17px}
+.rec > div{flex:1;min-width:0}
+.rec button{flex:none;white-space:nowrap;height:40px;border-radius:10px;padding:0 12px;font-weight:700;border:1.5px solid var(--line);background:#fff}
+.rec button.open{background:var(--red);border-color:var(--red);color:#fff;margin-left:auto}
+.fld{display:block;font-size:14px;color:var(--muted);margin-bottom:10px}
+.fld input,.fld select{display:block;width:100%;margin-top:4px;height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-size:17px;color:var(--ink);background:#fff;outline:none}
+.toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(84px + env(safe-area-inset-bottom));background:#2b2522;color:#fff;padding:12px 16px;border-radius:14px;z-index:40;max-width:92%;font-size:15px;opacity:0;pointer-events:none;transition:.2s}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.empty{text-align:center;color:var(--muted);padding:28px 10px}
+.pogi{background:#fff;border:2px solid var(--red-soft);border-radius:14px;padding:12px;margin-bottom:8px}
+.pogi .stepper button{width:44px;height:46px}
+.pogi .stepper input{width:56px;height:46px;font-size:20px}
+.pogi .kg{font-weight:900;font-size:18px;color:var(--red);margin-left:auto}
+.pogi .per{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:14px;color:var(--muted)}
+.pogi .per input{width:64px;height:36px;border:1.5px solid var(--line);border-radius:8px;text-align:center;font-size:15px}
+.res{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.res input,.res select{height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 10px;font-size:17px;background:#fff;outline:none;min-width:0}
+.res input:focus{border-color:var(--red)}
+.res .rn{flex:1}
+.res .rq{width:64px;text-align:center;font-weight:800}
+.res .ru{width:74px}
+.res .rx{width:44px;height:48px;border:1.5px solid #f0c6c2;border-radius:12px;background:#fff;color:var(--red);font-size:18px;flex:none}
+.res-sum{font-size:22px;font-weight:900;color:var(--red)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}
+.chips button{height:38px;padding:0 12px;border-radius:20px;border:1.5px solid var(--line);background:#fff;font-size:15px;font-weight:700}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="sheet-bg" id="sheetbg"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<script type="text/plain" id="gas-code">
+/**
+ * 김장 계산기 ↔ 구글 시트 연결 스크립트
+ * 1) 아래 PASSWORD를 원하는 비밀번호로 바꾸세요. (앱에도 같은 비밀번호를 넣어요)
+ * 2) 배포 → 새 배포 → 웹 앱 (실행: 나 / 액세스: 모든 사용자) → 나온 URL을 앱에 넣어요.
+ * 시트 '기록'에 김장 한 번이 한 줄로, 시트 '재료'에 재료가 한 줄씩 쌓여요.
+ * 'data' 열은 앱이 다시 불러올 때 쓰는 값이니 고치지 마세요.
+ */
+const PASSWORD = '1234';   // ← 꼭 바꾸세요
+
+const REC = '기록', ITEMS = '재료';
+const REC_HEAD = ['id', '김장 이름', '저장 시각', '박스', '박스 kg', '추가 포기', '총 배추 kg', '재료 금액(원)', '결과', '김장한 날', '메모', 'data (앱용 · 수정 금지)'];
+const REC_FMT  = ['@', '@', '@', '0', '0', '0', '0.0', '#,##0', '@', '@', '@', '@'];
+const ITEM_HEAD = ['id', '김장 이름', '분류', '재료', '양', '금액(원)', '구매'];
+const ITEM_FMT  = ['@', '@', '@', '@', '@', '#,##0', '@'];
+
+function doGet() { return out_({ok: true, app: 'kimjang'}); }
+
+function doPost(e) {
+  let q;
+  try { q = JSON.parse(e.postData.contents); } catch (x) { return out_({ok: false, error: '요청을 읽을 수 없어요'}); }
+  if (String(q.pw) !== String(PASSWORD)) return out_({ok: false, error: '비밀번호가 맞지 않아요'});
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    switch (q.action) {
+      case 'ping':   return out_({ok: true, sheetUrl: SpreadsheetApp.getActive().getUrl()});
+      case 'list':   return out_({ok: true, records: list_()});
+      case 'get':    return out_({ok: true, record: get_(q.id)});
+      case 'save':   save_(q.record, q.summary || {}); return out_({ok: true});
+      case 'delete': del_(q.id); return out_({ok: true});
+    }
+    return out_({ok: false, error: '알 수 없는 요청이에요'});
+  } catch (err) {
+    return out_({ok: false, error: String((err && err.message) || err)});
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function out_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function sheet_(name, head) {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function rows_(sh, n) {
+  const last = sh.getLastRow();
+  return last < 2 ? [] : sh.getRange(2, 1, last - 1, n).getValues();
+}
+
+function findRow_(sh, id, n) {
+  const rs = rows_(sh, n);
+  for (let i = 0; i < rs.length; i++) if (String(rs[i][0]) === String(id)) return i + 2;
+  return 0;
+}
+
+function list_() {
+  return rows_(sheet_(REC, REC_HEAD), REC_HEAD.length).filter(r => r[0] !== '').map(r => ({
+    id: String(r[0]), title: String(r[1]), savedAt: String(r[2]),
+    boxes: Number(r[3]) || 0, boxKg: Number(r[4]) || 0, pogi: Number(r[5]) || 0,
+    totalKg: Number(r[6]) || 0, cost: Number(r[7]) || 0, result: String(r[8]), doneDate: String(r[9])
+  }));
+}
+
+function get_(id) {
+  const sh = sheet_(REC, REC_HEAD), row = findRow_(sh, id, REC_HEAD.length);
+  if (!row) throw new Error('시트에서 기록을 찾을 수 없어요');
+  return JSON.parse(sh.getRange(row, REC_HEAD.length).getValue());
+}
+
+function save_(rec, s) {
+  if (!rec || !rec.id) throw new Error('기록이 비어 있어요');
+  const sh = sheet_(REC, REC_HEAD);
+  const vals = [String(rec.id), rec.title || '', s.savedAt || '', s.boxes || 0, s.boxKg || 0, s.pogi || 0,
+    s.totalKg || 0, s.cost || 0, s.result || '', s.doneDate || '', rec.memo || '', JSON.stringify(rec)];
+  let row = findRow_(sh, rec.id, REC_HEAD.length);
+  if (!row) row = sh.getLastRow() + 1;
+  const rg = sh.getRange(row, 1, 1, vals.length);
+  rg.setNumberFormats([REC_FMT]);
+  rg.setValues([vals]);
+
+  const it = sheet_(ITEMS, ITEM_HEAD), old = rows_(it, ITEM_HEAD.length);
+  for (let i = old.length - 1; i >= 0; i--) if (String(old[i][0]) === String(rec.id)) it.deleteRow(i + 2);
+  const items = (s.items || []).map(x => [String(rec.id), rec.title || '', x.group || '', x.name || '', x.qty || '', Number(x.price) || 0, x.bought ? '✓' : '']);
+  if (items.length) {
+    const r2 = it.getRange(it.getLastRow() + 1, 1, items.length, ITEM_HEAD.length);
+    r2.setNumberFormats(items.map(() => ITEM_FMT));
+    r2.setValues(items);
+  }
+}
+
+function del_(id) {
+  [[REC, REC_HEAD], [ITEMS, ITEM_HEAD]].forEach(([name, head]) => {
+    const sh = sheet_(name, head), rs = rows_(sh, head.length);
+    for (let i = rs.length - 1; i >= 0; i--) if (String(rs[i][0]) === String(id)) sh.deleteRow(i + 2);
+  });
+}
+</script>
+<script>
+'use strict';
+/* 김장 계산기 v1.3 (구글 시트 저장)
+   기준: 절임배추 20kg × 3박스 = 60kg (손글씨 메모)
+   메모에 수량이 없던 재료는 '추천' 표시 — 기준량 수정에서 바꿀 수 있음 */
+const BASE_KG = 60;
+const UNITS = ['kg','g','L','개','단','대','장','큰술','작은술'];
+const GROUPS = ['배추·채소','양념','육수·풀','단맛·기타'];
+const DEFAULT_ITEMS = [
+  {id:'baechu',  name:'절임배추',        base:60,   unit:'kg', group:'배추·채소', note:'20kg 박스 기준', memo:true},
+  {id:'mu',      name:'무',              base:15,   unit:'개', group:'배추·채소', note:'3단 (1단 = 5개) · 무채 14개 + 육수 1개', memo:true},
+  {id:'gat',     name:'갓 (홍갓+청갓)',  base:3,    unit:'단', group:'배추·채소', note:'', memo:true},
+  {id:'jjokpa',  name:'쪽파',            base:2,    unit:'단', group:'배추·채소', note:'', memo:true},
+  {id:'daepa',   name:'대파',            base:2,    unit:'대', group:'배추·채소', note:'머리(흰 부분)만 조금', memo:true},
+  {id:'gochu',   name:'고춧가루',        base:3.9,  unit:'kg', group:'양념', note:'20kg 박스당 1.3kg', memo:true},
+  {id:'myeolchi',name:'멸치액젓',        base:2.5,  unit:'kg', group:'양념', note:'', memo:true},
+  {id:'saeu',    name:'생새우',          base:3,    unit:'kg', group:'양념', note:'', memo:true},
+  {id:'saeujeot',name:'새우젓',          base:1,    unit:'kg', group:'양념', note:'', memo:true},
+  {id:'garlic',  name:'마늘 (갈아서)',   base:1.8,  unit:'kg', group:'양념', note:'메모에 양 없음 · 10kg당 약 300g', memo:false},
+  {id:'ginger',  name:'생강 (갈아서)',   base:0.3,  unit:'kg', group:'양념', note:'메모에 양 없음 · 10kg당 약 50g', memo:false},
+  {id:'redpep',  name:'빨간 고추',       base:6,    unit:'개', group:'양념', note:'메모에 양 없음', memo:false},
+  {id:'pear2',   name:'배 (양념용, 갈아서)',  base:3, unit:'개', group:'양념', note:'', memo:true},
+  {id:'apple2',  name:'사과 (양념용, 갈아서)',base:3, unit:'개', group:'양념', note:'', memo:true},
+  {id:'pollock', name:'명태 대가리',     base:2,    unit:'개', group:'육수·풀', note:'메모에 양 없음', memo:false},
+  {id:'pear1',   name:'배 (육수용)',     base:2,    unit:'개', group:'육수·풀', note:'', memo:true},
+  {id:'apple1',  name:'사과 (육수용)',   base:1,    unit:'개', group:'육수·풀', note:'', memo:true},
+  {id:'kelp',    name:'다시마',          base:2,    unit:'장', group:'육수·풀', note:'손바닥 크기 · 메모에 양 없음', memo:false},
+  {id:'shiitake',name:'건표고버섯',      base:5,    unit:'개', group:'육수·풀', note:'메모에 양 없음', memo:false},
+  {id:'onion',   name:'양파',            base:2,    unit:'개', group:'육수·풀', note:'육수용 · 메모에 양 없음', memo:false},
+  {id:'paroot',  name:'대파 뿌리',       base:5,    unit:'개', group:'육수·풀', note:'메모에 양 없음', memo:false},
+  {id:'water',   name:'물 (육수용)',     base:2.5,  unit:'L',  group:'육수·풀', note:'끓여서 육수 1.5L 만들기', memo:false, nobuy:true},
+  {id:'rice',    name:'찹쌀가루',        base:600,  unit:'g',  group:'육수·풀', note:'풀쑤기용', memo:true},
+  {id:'newsugar',name:'뉴슈가',          base:1,    unit:'작은술', group:'단맛·기타', note:'조금 (t1)', memo:true},
+  {id:'miwon',   name:'미원',            base:1,    unit:'큰술', group:'단맛·기타', note:'조금 (T1)', memo:true},
+  {id:'maesil',  name:'매실청',          base:1,    unit:'L',  group:'단맛·기타', note:'', memo:true}
+];
+/* 순서: 메모 '순서' 8단계. part = 재료 중 이 단계에서 쓰는 비율 */
+const STEPS = [
+  {title:'배추 물빼기', time:'2시간', tip:'절임배추를 채반에 엎어 물을 뺍니다.', mats:[{id:'baechu'}]},
+  {title:'무채 썰기', tip:'', mats:[{id:'mu', part:14/15, lb:'무채용'}]},
+  {title:'채소 다듬기 · 마늘 생강 갈기', tip:'갓·쪽파·양파·대파를 다듬고, 마늘과 생강은 갈아 둡니다.', mats:[{id:'gat'},{id:'jjokpa'},{id:'onion'},{id:'daepa'},{id:'garlic'},{id:'ginger'}]},
+  {title:'육수 끓이기', tip:'끓여서 육수 1.5L를 만듭니다 (60kg 기준).', mats:[{id:'water'},{id:'pollock'},{id:'pear1'},{id:'apple1'},{id:'kelp'},{id:'shiitake'},{id:'onion', lb:'다듬은 것 일부'},{id:'paroot'},{id:'mu', part:1/15, lb:'육수용'}]},
+  {title:'풀 쑤기', tip:'육수에 찹쌀가루를 풀어 쑨 뒤 식힙니다.', mats:[{yuksu:true},{id:'rice'}]},
+  {title:'양념 숙성', tip:'아래 재료를 모두 섞어 숙성합니다.', mats:[{pul:true},{id:'saeu'},{id:'saeujeot'},{id:'gochu'},{id:'myeolchi'},{id:'garlic', lb:'다진'},{id:'ginger', lb:'다진'},{id:'redpep'},{id:'pear2', lb:'간'},{id:'apple2', lb:'간'},{id:'newsugar'},{id:'miwon'},{id:'maesil'}]},
+  {title:'버무리기', tip:'물 뺀 배추에 양념과 채소를 고루 버무립니다.', mats:[{id:'baechu'},{yangnyeom:true},{id:'mu', part:14/15, lb:'무채'},{id:'gat'},{id:'jjokpa'},{id:'daepa'}]},
+  {title:'비닐 덮기 · 공기 차단', tip:'김치통에 담고 비닐을 덮어 공기를 차단합니다.', mats:[]}
+];
+
+/* ---------- 유틸 ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const won = n => (Math.round(Number(n)) || 0).toLocaleString('ko-KR');
+const numOf = v => Number(String(v).replace(/[^\d]/g, '')) || 0;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const r1 = v => Math.round(v * 10) / 10, half = v => Math.round(v * 2) / 2;
+const trim = v => String(v).replace(/\.0$/, '');
+function fmtQty(v, unit){
+  if (!(v > 0)) return '0' + unit;
+  switch (unit) {
+    case 'kg': return v < 1 ? `${Math.round(v * 100) * 10}g` : `${trim(r1(v))}kg`;
+    case 'g':  return v >= 1000 ? `${trim(r1(v / 1000))}kg` : `${Math.max(10, Math.round(v / 10) * 10)}g`;
+    case 'L':  return v < 1 ? `${Math.max(50, Math.round(v * 20) * 50)}ml` : `${trim(r1(v))}L`;
+    case '단': case '큰술': case '작은술': return `${trim(Math.max(0.5, half(v)))}${unit}`;
+    default:   return `${Math.max(1, Math.round(v))}${unit}`;
+  }
+}
+const year = () => new Date().getFullYear();
+let toastT;
+function toast(m, ms = 2600){ const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
+
+/* ---------- 저장 (이 기기 브라우저) ---------- */
+const K_DRAFT = 'kimjang-draft-v1', K_RECS = 'kimjang-records-v1';
+function lsGet(k, d){ try { const s = localStorage.getItem(k); return s ? JSON.parse(s) : d; } catch(e) { return d; } }
+function lsSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e) { return false; } }
+function newRecord(){
+  return {id:uid(), title:`${year()} 김장`, boxes:3, boxKg:20,
+    items:DEFAULT_ITEMS.map(i => ({...i, price:0, bought:false})), done:{}, memo:'', results:[{name:'배추김치', qty:'', unit:'통'}], doneDate:'', pogi:0, pogiKg:2.3, savedAt:null};
+}
+let cur = lsGet(K_DRAFT, null) || newRecord();
+if (!Array.isArray(cur.items)) cur = newRecord();
+const fixRec = r => { if (!Array.isArray(r.results)) r.results = [{name:'배추김치', qty:'', unit:'통'}]; if (r.doneDate == null) r.doneDate = ''; if (r.pogi == null) r.pogi = 0; if (!(r.pogiKg > 0)) r.pogiKg = 2.3; return r; };
+fixRec(cur);
+const view = {tab:'items', edit:false};
+const draft = () => lsSet(K_DRAFT, cur);
+
+/* ---------- 계산 ---------- */
+const boxTotal = (r = cur) => (Number(r.boxes) || 0) * (Number(r.boxKg) || 0);
+const pogiTotal = (r = cur) => (Number(r.pogi) || 0) * (Number(r.pogiKg) || 0);
+const totalKg = (r = cur) => boxTotal(r) + pogiTotal(r);
+const factor = () => totalKg() / BASE_KG;
+const itemOf = id => cur.items.find(i => i.id === id);
+const amount = (it, part = 1) => it.id === 'baechu' ? boxTotal() * part : it.base * factor() * part;
+const costTotal = () => cur.items.reduce((s, i) => s + (Number(i.price) || 0), 0);
+
+/* ---------- 화면 ---------- */
+function render(){
+  const tk = totalKg(), cost = costTotal(), muN = itemOf('mu');
+  $('#app').innerHTML = `
+  <header class="top">
+    <input id="title" value="${esc(cur.title)}" placeholder="예: ${year()} 김장" aria-label="김장 이름">
+    <button class="hbtn" onclick="saveRecord()">저장</button>
+    <button class="hbtn" onclick="openRecords()">목록</button>
+  </header>
+  <main>
+    <div class="card">
+      <div class="muted small" style="margin-bottom:8px">절임배추 박스</div>
+      <div class="inrow">
+        <div class="stepper"><button onclick="setBoxes(-1)" aria-label="박스 빼기">−</button>
+          <input id="boxes" inputmode="numeric" value="${cur.boxes}" aria-label="박스 수"><button onclick="setBoxes(1)" aria-label="박스 더하기">＋</button></div>
+        <span style="font-weight:800">박스 ×</span>
+        <div class="seg">${[10,20].map(k => `<button class="${Number(cur.boxKg) === k ? 'on' : ''}" onclick="setBoxKg(${k})">${k}kg</button>`).join('')}</div>
+      </div>
+      <div class="total">
+        <div><div class="muted small">총 배추</div><div class="big">${trim(r1(tk))}kg</div>
+          ${cur.pogi > 0 ? `<div class="muted small">${cur.boxes}박스 ${trim(r1(boxTotal()))}kg + ${cur.pogi}포기 약 ${trim(r1(pogiTotal()))}kg</div>` : ''}</div>
+        <div style="text-align:right"><div class="muted small">재료 금액 합계</div><div style="font-size:22px;font-weight:900">${won(cost)}원</div>
+          ${tk > 0 && cost > 0 ? `<div class="muted small">배추 1kg당 ${won(cost / tk)}원</div>` : ''}</div>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="${view.tab === 'items' ? 'on' : ''}" onclick="setTab('items')">재료 · 금액</button>
+      <button class="${view.tab === 'steps' ? 'on' : ''}" onclick="setTab('steps')">순서</button>
+      <button class="${view.tab === 'result' ? 'on' : ''}" onclick="setTab('result')">결과</button>
+      <button class="${view.tab === 'memo' ? 'on' : ''}" onclick="setTab('memo')">메모</button>
+    </div>
+    <div id="body">${view.tab === 'items' ? itemsHtml() : view.tab === 'steps' ? stepsHtml() : view.tab === 'result' ? resultHtml() : memoHtml()}</div>
+  </main>
+  <div class="fab"><button class="btn kakao" onclick="shareText()">💬 카톡으로 보내기</button><button class="btn red" onclick="saveRecord()">💾 저장</button></div>`;
+  bind();
+}
+function itemsHtml(){
+  if (totalKg() <= 0) return '<div class="empty">박스 수를 넣어 주세요.</div>';
+  let h = `<div class="inrow" style="justify-content:space-between;margin:0 2px 4px">
+    <span class="muted small">${trim(r1(totalKg()))}kg 기준 · 금액은 산 값 그대로 입력</span>
+    <button class="btn ghost" style="height:40px;font-size:15px" onclick="toggleEdit()">${view.edit ? '수정 끝' : '기준량 수정·추가'}</button></div>`;
+  if (view.edit) h += `<div class="card small" style="background:var(--amber-soft);border-color:#f1dcae">기준량은 <b>절임배추 60kg(20kg × 3박스)</b> 기준으로 넣어요. 박스 수를 바꾸면 자동으로 비례 계산돼요.<br><button class="btn red full" style="margin:10px 0 0" onclick="openAdd()">＋ 재료 추가</button></div>`;
+  for (const g of GROUPS) {
+    const list = cur.items.filter(i => i.group === g);
+    if (!list.length) continue;
+    h += `<div class="grp">${g}</div>`;
+    if (g === '배추·채소') h += `<div class="pogi">
+      <div class="inrow"><span class="nm">배추 (포기 추가)</span><span class="kg">${cur.pogi > 0 ? `약 ${trim(r1(pogiTotal()))}kg` : '0kg'}</span></div>
+      <div class="inrow" style="margin-top:8px">
+        <div class="stepper"><button onclick="setPogi(-1)" aria-label="포기 빼기">−</button><input id="pogi" inputmode="numeric" value="${cur.pogi}" aria-label="포기 수"><button onclick="setPogi(1)" aria-label="포기 더하기">＋</button></div>
+        <span style="font-weight:800">포기</span>
+        <span class="per" style="margin:0 0 0 auto"><span style="white-space:nowrap">1포기</span><input id="pogiKg" inputmode="decimal" value="${cur.pogiKg}">kg</span></div>
+      <div class="small muted" style="margin-top:6px">절임배추 20kg에 보통 7~10포기라 1포기 약 2.3kg으로 계산해요. 넣은 만큼 총 배추에 더해지고 재료량이 다시 계산돼요.</div>
+</div>`;
+    for (const it of list) {
+      const extra = it.id === 'mu' ? ` · 약 ${trim(half(amount(it) / 5))}단` : '';
+      h += `<div class="item ${it.bought ? 'bought' : ''}" data-id="${it.id}">
+        ${it.nobuy ? '<span></span>' : `<button class="chk ${it.bought ? 'on' : ''}" data-act="buy" aria-label="구매 완료">✓</button>`}
+        <span class="nm">${esc(it.name)}</span><span class="qty">${fmtQty(amount(it), it.unit)}</span>
+        <div class="sub">${it.memo ? '' : '<span class="badge">추천</span>'}${esc(it.note)}${extra}</div>
+        ${it.nobuy ? '' : `<div class="price"><span class="small muted">금액</span><input data-act="price" inputmode="numeric" placeholder="0" value="${it.price ? won(it.price) : ''}"><span class="small">원</span></div>`}
+        ${view.edit ? `<div class="edit"><span class="small muted">60kg 기준</span><input data-act="base" inputmode="decimal" value="${it.base}" style="width:84px">
+          <select data-act="unit">${UNITS.map(u => `<option ${u === it.unit ? 'selected' : ''}>${u}</option>`).join('')}</select>
+          <button class="del" data-act="del">삭제</button></div>` : ''}
+      </div>`;
+    }
+  }
+  return h;
+}
+function matLine(m){
+  if (m.yuksu) return `<li><span>육수 <span class="lb">4단계에서 만든 것</span></span><span>${fmtQty(1.5 * factor(), 'L')}</span></li>`;
+  if (m.pul) return `<li><span>찹쌀풀 <span class="lb">5단계</span></span><span>전부</span></li>`;
+  if (m.yangnyeom) return `<li><span>숙성 양념 <span class="lb">6단계</span></span><span>전부</span></li>`;
+  const it = itemOf(m.id); if (!it) return '';
+  if (m.id === 'baechu' && cur.pogi > 0) return `<li><span>절임배추 <span class="lb">${cur.boxes}박스</span></span><span>${fmtQty(boxTotal(), 'kg')}</span></li><li><span>배추 <span class="lb">추가 포기</span></span><span>${cur.pogi}포기 (약 ${fmtQty(pogiTotal(), 'kg')})</span></li>`;
+  const q = (m.lb === '다듬은 것 일부' || m.lb === '일부') ? '일부' : fmtQty(amount(it, m.part || 1), it.unit);
+  return `<li><span>${esc(it.name.replace(/ \(.*\)$/, ''))}${m.lb ? ` <span class="lb">${esc(m.lb)}</span>` : ''}</span><span>${q}</span></li>`;
+}
+function stepsHtml(){
+  if (totalKg() <= 0) return '<div class="empty">박스 수를 넣어 주세요.</div>';
+  const extra = cur.items.filter(i => !DEFAULT_ITEMS.some(d => d.id === i.id));
+  return STEPS.map((s, i) => {
+    const mats = s.mats.map(matLine).join('') + (i === 5 ? extra.map(it => `<li><span>${esc(it.name)} <span class="lb">추가 재료</span></span><span>${fmtQty(amount(it), it.unit)}</span></li>`).join('') : '');
+    const mu = itemOf('mu') || {base:0};
+    const tip = i === 3 ? `끓여서 육수 ${fmtQty(1.5 * factor(), 'L')}를 만듭니다. 무 ${fmtQty(amount(mu, 1/15), '개')}를 함께 넣어요.`
+      : i === 1 ? `무 ${fmtQty(amount(mu), '개')} 중 ${fmtQty(amount(mu, 14/15), '개')}는 무채로 썰고, ${fmtQty(amount(mu, 1/15), '개')}는 육수용으로 남겨요.` : s.tip;
+    return `<div class="step ${cur.done[i] ? 'done' : ''}">
+      <div class="step-h"><span class="no">${i + 1}</span><b>${s.title}</b>${s.time ? `<span class="time">⏱ ${s.time}</span>` : ''}</div>
+      <div class="tip">${esc(tip)}</div>
+      ${mats ? `<ul class="mats">${mats}</ul>` : ''}
+      <button class="donebtn" onclick="toggleDone(${i})">${cur.done[i] ? '✓ 완료' : '완료 표시'}</button></div>`;
+  }).join('');
+}
+const RES_UNITS = ['통','포기','kg','봉지','병'];
+const RES_PRESETS = ['배추김치','보쌈 속','겉절이'];
+function resultSummary(r){
+  const by = {};
+  for (const x of (r.results || [])) { const q = Number(x.qty) || 0; if (q > 0) by[x.unit] = (by[x.unit] || 0) + q; }
+  return Object.entries(by).map(([u, q]) => `${trim(r1(q))}${u}`).join(' · ');
+}
+function resultHtml(){
+  const rows = cur.results.map((x, i) => `<div class="res" data-i="${i}">
+      <input class="rn" data-r="name" value="${esc(x.name)}" placeholder="예: 배추김치" aria-label="김치 종류">
+      <input class="rq" data-r="qty" inputmode="decimal" value="${esc(x.qty)}" placeholder="0" aria-label="수량">
+      <select class="ru" data-r="unit" aria-label="단위">${RES_UNITS.map(u => `<option ${u === x.unit ? 'selected' : ''}>${u}</option>`).join('')}</select>
+      <button class="rx" data-r="del" aria-label="줄 삭제">✕</button></div>`).join('');
+  const sum = resultSummary(cur), tk = totalKg(), cost = costTotal();
+  const tong = cur.results.filter(x => x.unit === '통').reduce((a, x) => a + (Number(x.qty) || 0), 0);
+  return `<div class="card">
+      <div class="muted small" style="margin-bottom:8px">완성한 김치 (종류 · 수량 · 단위)</div>
+      ${rows || '<div class="empty" style="padding:12px">아래에서 종류를 추가하세요.</div>'}
+      <div class="chips">${RES_PRESETS.map(n => `<button onclick="addResult('${n}')">＋ ${n}</button>`).join('')}</div>
+      <div class="total" style="margin-top:4px"><div><div class="muted small">결과 합계</div><div class="res-sum" id="ressum">${sum || '—'}</div></div>
+        <div style="text-align:right" id="resper">${tong > 0 ? `<div class="muted small">통당 배추 ${trim(r1(tk / tong))}kg</div>${cost > 0 ? `<div class="muted small">통당 재료비 ${won(cost / tong)}원</div>` : ''}` : ''}</div></div>
+    </div>
+    <div class="card"><label class="fld" style="margin:0">김장한 날<input type="date" id="doneDate" value="${esc(cur.doneDate)}"></label></div>`;
+}
+function addResult(name){ cur.results.push({name, qty:'', unit:'통'}); draft(); render(); const ins = document.querySelectorAll('.res .' + (name ? 'rq' : 'rn')); if (ins.length) ins[ins.length - 1].focus(); }
+function updResult(){
+  const s = $('#ressum'); if (s) s.textContent = resultSummary(cur) || '—';
+  const tong = cur.results.filter(x => x.unit === '통').reduce((a, x) => a + (Number(x.qty) || 0), 0), tk = totalKg(), cost = costTotal(), p = $('#resper');
+  if (p) p.innerHTML = tong > 0 ? `<div class="muted small">통당 배추 ${trim(r1(tk / tong))}kg</div>${cost > 0 ? `<div class="muted small">통당 재료비 ${won(cost / tong)}원</div>` : ''}` : '';
+}
+function memoHtml(){
+  return `<div class="card"><div class="muted small" style="margin-bottom:6px">올해 메모 (맛, 산 곳, 다음 해에 바꿀 점 등)</div>
+    <textarea class="memo" id="memo" placeholder="예: 고춧가루 OO방앗간, 간이 조금 셌음 → 액젓 줄이기">${esc(cur.memo)}</textarea></div>
+    <div class="card small muted">${webOn() ? '저장하면 구글 시트에도 올라가서 다른 폰·PC에서도 볼 수 있어요.' : '지금은 이 폰 브라우저에만 저장돼요. 목록 → ☁ 구글 시트 연결을 하면 웹에 저장돼요.'}</div>`;
+}
+
+/* ---------- 입력 처리 ---------- */
+function bind(){
+  $('#title').addEventListener('input', e => { cur.title = e.target.value; draft(); });
+  $('#boxes').addEventListener('change', e => { cur.boxes = Math.max(0, Math.min(99, numOf(e.target.value))); draft(); render(); });
+  const memo = $('#memo'); if (memo) memo.addEventListener('input', e => { cur.memo = e.target.value; draft(); });
+  const pg = $('#pogi'); if (pg) pg.addEventListener('change', e => { cur.pogi = Math.max(0, Math.min(999, numOf(e.target.value))); draft(); render(); });
+  const pk = $('#pogiKg'); if (pk) pk.addEventListener('change', e => { const v = parseFloat(e.target.value); if (v > 0 && v < 20) cur.pogiKg = Math.round(v * 100) / 100; draft(); render(); });
+  const dd = $('#doneDate'); if (dd) dd.addEventListener('change', e => { cur.doneDate = e.target.value; draft(); });
+  if (view.tab === 'result') {
+    const body = $('#body');
+    body.addEventListener('input', e => {
+      const k = e.target.dataset.r, row = e.target.closest('.res'); if (!k || !row) return;
+      const x = cur.results[Number(row.dataset.i)]; if (!x) return;
+      if (k === 'qty') { e.target.value = e.target.value.replace(/[^\d.]/g, ''); x.qty = e.target.value; }
+      else if (k === 'name') x.name = e.target.value;
+      draft(); updResult();
+    });
+    body.addEventListener('change', e => {
+      const row = e.target.closest('.res'); if (e.target.dataset.r !== 'unit' || !row) return;
+      cur.results[Number(row.dataset.i)].unit = e.target.value; draft(); updResult();
+    });
+    body.addEventListener('click', e => {
+      const b = e.target.closest('[data-r="del"]'); if (!b) return;
+      cur.results.splice(Number(b.closest('.res').dataset.i), 1); draft(); render();
+    });
+  }
+  const body = $('#body');
+  body.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const it = itemOf(b.closest('.item').dataset.id); if (!it) return;
+    if (b.dataset.act === 'buy') { it.bought = !it.bought; draft(); render(); }
+    if (b.dataset.act === 'del') { if (confirm(`'${it.name}'을(를) 이 김장 목록에서 뺄까요?`)) { cur.items = cur.items.filter(x => x !== it); draft(); render(); } }
+  });
+  body.addEventListener('input', e => {
+    const a = e.target.dataset.act; if (!a) return;
+    const it = itemOf(e.target.closest('.item').dataset.id); if (!it) return;
+    if (a === 'price') {
+      const n = numOf(e.target.value); it.price = n; e.target.value = n ? won(n) : '';
+      draft(); updateTotals();
+    }
+  });
+  body.addEventListener('change', e => {
+    const a = e.target.dataset.act; if (!a) return;
+    const it = itemOf(e.target.closest('.item').dataset.id); if (!it) return;
+    if (a === 'base') { const v = parseFloat(e.target.value); if (v >= 0) it.base = v; draft(); render(); }
+    if (a === 'unit') { it.unit = e.target.value; draft(); render(); }
+  });
+}
+function updateTotals(){
+  const tk = totalKg(), cost = costTotal(), t = document.querySelector('.total > div:last-child');
+  if (t) t.innerHTML = `<div class="muted small">재료 금액 합계</div><div style="font-size:22px;font-weight:900">${won(cost)}원</div>${tk > 0 && cost > 0 ? `<div class="muted small">배추 1kg당 ${won(cost / tk)}원</div>` : ''}`;
+}
+function setBoxes(d){ cur.boxes = Math.max(0, Math.min(99, (Number(cur.boxes) || 0) + d)); draft(); render(); }
+function setPogi(d){ cur.pogi = Math.max(0, Math.min(999, (Number(cur.pogi) || 0) + d)); draft(); render(); }
+function setBoxKg(k){ cur.boxKg = k; draft(); render(); }
+function setTab(t){ view.tab = t; render(); }
+function toggleEdit(){ view.edit = !view.edit; render(); }
+function toggleDone(i){ cur.done[i] = !cur.done[i]; draft(); render(); }
+
+/* ---------- 재료 추가 ---------- */
+function openSheet(html){ $('#sheet').innerHTML = html; $('#sheetbg').classList.add('on'); }
+function closeSheet(){ $('#sheetbg').classList.remove('on'); $('#sheet').innerHTML = ''; }
+$('#sheetbg').addEventListener('click', e => { if (e.target.id === 'sheetbg') closeSheet(); });
+function openAdd(){
+  openSheet(`<div class="sheet-h"><b>재료 추가</b><button class="x" onclick="closeSheet()" aria-label="닫기">✕</button></div>
+    <label class="fld">재료 이름<input id="aname" placeholder="예: 굴" autocomplete="off"></label>
+    <div style="display:flex;gap:8px"><label class="fld" style="flex:1">60kg 기준 양<input id="abase" inputmode="decimal" placeholder="예: 1"></label>
+      <label class="fld" style="width:110px">단위<select id="aunit">${UNITS.map(u => `<option>${u}</option>`).join('')}</select></label></div>
+    <label class="fld">분류<select id="agroup">${GROUPS.map(g => `<option ${g === '양념' ? 'selected' : ''}>${g}</option>`).join('')}</select></label>
+    <p class="small muted" style="margin:0 2px 12px">추가한 재료는 순서 화면의 '양념 숙성' 단계에 함께 나와요.</p>
+    <button class="btn red full" onclick="addItem()">추가</button>`);
+  setTimeout(() => $('#aname') && $('#aname').focus(), 60);
+}
+function addItem(){
+  const name = $('#aname').value.trim(), base = parseFloat($('#abase').value);
+  if (!name || !(base > 0)) { toast('이름과 양을 넣어 주세요'); return; }
+  cur.items.push({id:'u' + uid(), name, base, unit:$('#aunit').value, group:$('#agroup').value, note:'직접 추가', memo:true, price:0, bought:false});
+  draft(); closeSheet(); render(); toast(`${name}을(를) 추가했어요`);
+}
+
+/* ---------- 저장 · 목록 ---------- */
+/* ---------- 구글 시트(웹) 저장 ----------
+   구글 시트 + Apps Script 웹 앱 주소와 비밀번호를 넣으면 기록을 시트에 저장한다.
+   연결 안 했거나 인터넷이 안 되면 이 폰에만 저장된다. */
+const K_WEB = 'kimjang-web-v1';
+let web = Object.assign({url:'', pw:'', sheetUrl:''}, lsGet(K_WEB, {}));
+const webOn = () => /^https:\/\/script\.google(usercontent)?\.com\//.test(web.url || '') && !!web.pw;
+async function api(action, extra = {}){
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const res = await fetch(web.url, {method:'POST', body:JSON.stringify({action, pw:web.pw, ...extra}), signal:ctl.signal});
+    let j; try { j = await res.json(); } catch(e) { throw new Error('구글 시트 응답을 읽을 수 없어요. 주소와 배포 설정(액세스: 모든 사용자)을 확인해 주세요'); }
+    if (!j.ok) throw new Error(j.error || '구글 시트 오류');
+    return j;
+  } catch(e) {
+    if (e.name === 'AbortError') throw new Error('구글 시트 응답이 없어요. 인터넷을 확인해 주세요');
+    if (e instanceof TypeError) throw new Error('구글 시트에 연결할 수 없어요. 인터넷과 주소를 확인해 주세요');
+    throw e;
+  } finally { clearTimeout(t); }
+}
+const nowText = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+const resultText = r => (r.results || []).filter(x => Number(x.qty) > 0).map(x => `${x.name || '김치'} ${x.qty}${x.unit}`).join(' · ');
+function withRec(r, fn){ const keep = cur; cur = r; try { return fn(); } finally { cur = keep; } }
+function summaryOf(r){
+  return withRec(fixRec(r), () => ({savedAt:nowText(), boxes:Number(r.boxes) || 0, boxKg:Number(r.boxKg) || 0, pogi:Number(r.pogi) || 0,
+    totalKg:r1(totalKg()), cost:costTotal(), result:resultText(r), doneDate:r.doneDate || '',
+    items:r.items.filter(i => !i.nobuy).map(i => ({group:i.group, name:i.name, qty:fmtQty(amount(i), i.unit), price:Number(i.price) || 0, bought:!!i.bought}))}));
+}
+function keepLocal(r){
+  const recs = lsGet(K_RECS, []), j = recs.findIndex(x => x.id === r.id), copy = JSON.parse(JSON.stringify(r));
+  if (j >= 0) recs[j] = copy; else recs.unshift(copy);
+  return lsSet(K_RECS, recs);
+}
+let lastWeb = [];
+const sheetOpen = () => $('#sheetbg').classList.contains('on');
+
+async function saveRecord(){
+  cur.title = ($('#title').value || '').trim() || `${year()} 김장`;
+  const recs = lsGet(K_RECS, []);
+  let same = recs.find(r => r.title === cur.title && r.id !== cur.id);
+  if (webOn() && !same) { try { same = (await api('list')).records.find(r => r.title === cur.title && r.id !== cur.id); } catch(e) {} }
+  if (same) {
+    if (!confirm(`'${cur.title}' 이름의 기록이 이미 있어요. 덮어쓸까요?`)) return;
+    lsSet(K_RECS, recs.filter(r => r.id !== same.id && r.id !== cur.id));
+    cur.id = same.id;
+  }
+  cur.savedAt = new Date().toISOString();
+  const copy = JSON.parse(JSON.stringify(cur));
+  if (!keepLocal(copy)) { toast('이 폰에 저장하지 못했어요. 브라우저 저장공간을 확인해 주세요'); }
+  draft(); render();
+  if (!webOn()) { toast(`'${cur.title}' 이 폰에 저장했어요`); return; }
+  toast('구글 시트에 저장하는 중…', 15000);
+  try { await api('save', {record:copy, summary:summaryOf(copy)}); toast(`'${copy.title}' 구글 시트에 저장했어요`); }
+  catch(e) { toast(`이 폰에만 저장됐어요. ${e.message}`, 6000); }
+}
+function recLine(r, kg, cost, result, date){
+  return `${r.boxes}박스${r.pogi > 0 ? ` + ${r.pogi}포기` : ''} · ${trim(r1(kg))}kg · ${won(cost)}원${result ? ` · 결과 ${esc(result)}` : ''}${date ? ` · ${esc(String(date).slice(0, 10).replace(/-/g, '.'))}` : ''}`;
+}
+function localRows(list, upload){
+  return list.map(r => {
+    const kg = totalKg(r), cost = (r.items || []).reduce((s, i) => s + (Number(i.price) || 0), 0);
+    return `<div class="rec"><div><div class="t">${esc(r.title)}${r.id === cur.id ? ' <span class="badge">지금 보는 중</span>' : ''}</div>
+      <div class="small muted">${recLine(r, kg, cost, resultText(r), r.doneDate || r.savedAt)}</div></div>
+      <button class="open" onclick="loadRecord('${r.id}')">열기</button>${upload ? `<button onclick="uploadRecord('${r.id}')">☁ 올리기</button>` : `<button onclick="delRecord('${r.id}')">삭제</button>`}</div>`;
+  }).join('');
+}
+async function openRecords(){
+  const local = lsGet(K_RECS, []);
+  const head = `<div class="sheet-h"><b>저장한 김장</b><button class="x" onclick="closeSheet()" aria-label="닫기">✕</button></div>`;
+  const empty = `<div class="empty">아직 저장한 김장이 없어요.<br>위 이름칸에 "${year()} 김장"처럼 쓰고 저장을 누르세요.</div>`;
+  const foot = `<button class="btn ghost full" style="margin-top:6px" onclick="newOne()">＋ 새 김장 시작 (메모 기준으로)</button>
+    <button class="btn ghost full" onclick="copyFrom()">지금 기록을 복사해 새로 시작 (금액·체크 비움)</button>
+    <button class="btn ghost full" onclick="openWebSetup()">☁ 구글 시트 연결 ${webOn() ? '<span class="badge" style="background:var(--green-soft);color:var(--green)">연결됨</span>' : '(이 폰에만 저장 중)'}</button>`;
+  if (!webOn()) { openSheet(head + (localRows(local) || empty) + foot); return; }
+  openSheet(head + '<div class="empty">구글 시트에서 불러오는 중…</div>' + foot);
+  try {
+    const records = (await api('list')).records.sort((a, b) => String(b.savedAt).localeCompare(String(a.savedAt)));
+    lastWeb = records;
+    if (!sheetOpen()) return;
+    const ids = new Set(records.map(r => r.id)), onlyLocal = local.filter(r => !ids.has(r.id));
+    const rows = records.map(r => `<div class="rec"><div><div class="t">${esc(r.title)}${r.id === cur.id ? ' <span class="badge">지금 보는 중</span>' : ''}</div>
+      <div class="small muted">${recLine(r, r.totalKg, r.cost, r.result, r.doneDate || r.savedAt)}</div></div>
+      <button class="open" onclick="loadRecord('${esc(r.id)}', true)">열기</button><button onclick="delRecord('${esc(r.id)}', true)">삭제</button></div>`).join('');
+    openSheet(head + `<div class="grp" style="margin-top:0">☁ 구글 시트 (${records.length})</div>` + (rows || empty)
+      + (onlyLocal.length ? `<div class="grp">이 폰에만 있는 기록 (시트에 없음)</div>` + localRows(onlyLocal, true) : '')
+      + (web.sheetUrl ? `<a class="btn ghost full" style="display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;margin-top:6px" href="${esc(web.sheetUrl)}" target="_blank" rel="noopener">📊 구글 시트 열기</a>` : '') + foot);
+  } catch(e) {
+    if (!sheetOpen()) return;
+    openSheet(head + `<div class="card small" style="background:var(--red-soft);border-color:#f0c6c2">${esc(e.message)}<br>지금은 이 폰에 저장된 기록을 보여 드려요.</div>` + (localRows(local) || empty) + foot);
+  }
+}
+async function loadRecord(id, fromWeb){
+  let r = null;
+  if (fromWeb) {
+    toast('불러오는 중…', 15000);
+    try { r = (await api('get', {id})).record; keepLocal(r); } catch(e) { toast(e.message, 5000); return; }
+  } else r = lsGet(K_RECS, []).find(x => x.id === id);
+  if (!r) return;
+  cur = fixRec(JSON.parse(JSON.stringify(r))); draft(); closeSheet(); render(); toast(`'${cur.title}' 불러왔어요`);
+}
+async function delRecord(id, fromWeb){
+  const local = lsGet(K_RECS, []);
+  const title = ((fromWeb ? lastWeb : local).find(x => x.id === id) || {}).title || '이';
+  if (!confirm(`'${title}' 기록을 삭제할까요?${fromWeb ? ' 구글 시트에서도 지워져요.' : ''} 되돌릴 수 없어요.`)) return;
+  if (fromWeb) { try { await api('delete', {id}); } catch(e) { toast(e.message, 5000); return; } }
+  lsSet(K_RECS, local.filter(x => x.id !== id));
+  if (cur.id === id) cur.id = uid();
+  draft(); openRecords(); toast('삭제했어요');
+}
+async function uploadRecord(id){
+  const r = lsGet(K_RECS, []).find(x => x.id === id); if (!r) return;
+  toast('구글 시트에 올리는 중…', 15000);
+  try { await api('save', {record:r, summary:summaryOf(JSON.parse(JSON.stringify(r)))}); toast(`'${r.title}' 구글 시트에 올렸어요`); openRecords(); }
+  catch(e) { toast(e.message, 5000); }
+}
+
+/* ---------- 구글 시트 연결 설정 ---------- */
+function openWebSetup(){
+  openSheet(`<div class="sheet-h"><b>☁ 구글 시트 연결</b><button class="x" onclick="closeSheet()" aria-label="닫기">✕</button></div>
+    <p class="small" style="margin:0 2px 12px">구글 시트에 저장하면 어느 폰·PC에서든 같은 김장 기록을 볼 수 있어요. 처음 한 번만 설정하면 돼요.</p>
+    <label class="fld">웹 앱 주소 (https://script.google.com/macros/s/…/exec)<input id="wurl" value="${esc(web.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label class="fld">비밀번호 (스크립트의 PASSWORD와 같게)<input id="wpw" value="${esc(web.pw)}" autocomplete="off" autocapitalize="off"></label>
+    <button class="btn red full" onclick="webConnect()">연결 확인 후 저장</button>
+    ${webOn() ? `<button class="btn ghost full" onclick="shareSetupLink()">📲 다른 폰용 연결 링크 보내기</button>
+      <button class="btn ghost full" onclick="webDisconnect()">연결 끊기 (이 폰에만 저장)</button>` : ''}
+    <div class="card small" style="margin-top:6px"><b>처음 설정 (PC에서 하면 편해요)</b>
+      <ol style="margin:8px 0 10px;padding-left:20px;line-height:1.7">
+        <li>sheets.new 에서 새 구글 시트를 만들고 이름을 "김장 기록"으로 해요.</li>
+        <li>메뉴 <b>확장 프로그램 → Apps Script</b>를 열어요.</li>
+        <li>있던 코드를 모두 지우고, 아래 버튼으로 복사한 스크립트를 붙여넣어요. 맨 위 <b>PASSWORD</b>를 원하는 비밀번호로 바꾸고 저장(💾)해요.</li>
+        <li><b>배포 → 새 배포 → 유형: 웹 앱</b>, 실행 계정: <b>나</b>, 액세스 권한: <b>모든 사용자</b> → 배포 → 권한 허용.</li>
+        <li>나온 <b>웹 앱 URL</b>을 복사해 위 주소칸에, 바꾼 비밀번호를 비밀번호칸에 넣고 <b>연결 확인</b>을 눌러요.</li>
+      </ol>
+      <button class="btn ghost full" style="margin:0" onclick="copyScript()">📋 스크립트 복사</button></div>`);
+}
+async function webConnect(){
+  const url = $('#wurl').value.trim(), pw = $('#wpw').value.trim();
+  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) { toast('주소는 https://script.google.com/macros/s/… 로 시작해야 해요', 4500); return; }
+  if (!pw) { toast('비밀번호를 넣어 주세요'); return; }
+  const keep = web; web = {url, pw, sheetUrl:''};
+  toast('연결 확인 중…', 15000);
+  try {
+    web.sheetUrl = (await api('ping')).sheetUrl || '';
+    lsSet(K_WEB, web); toast('구글 시트에 연결됐어요. 이제 저장하면 시트에 올라가요', 4000); openWebSetup();
+  } catch(e) { web = keep; toast(e.message, 6000); }
+}
+function webDisconnect(){
+  if (!confirm('구글 시트 연결을 끊을까요? 시트의 기록은 그대로 남아요.')) return;
+  web = {url:'', pw:'', sheetUrl:''}; lsSet(K_WEB, web); toast('연결을 끊었어요'); openWebSetup();
+}
+async function copyText(text){
+  try { await navigator.clipboard.writeText(text); return true; } catch(e) {
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch(x) {} ta.remove(); return ok;
+  }
+}
+async function shareSetupLink(){
+  const link = `${location.origin}${location.pathname}#web=${encodeURIComponent(web.url)}&pw=${encodeURIComponent(web.pw)}`;
+  if (navigator.share) { try { await navigator.share({text:`김장 계산기 구글 시트 연결 링크 (다른 폰에서 열면 자동 연결)\n${link}`}); return; } catch(e) { if (e.name === 'AbortError') return; } }
+  await copyText(link); toast('연결 링크를 복사했어요. 다른 폰에서 열면 자동으로 연결돼요', 4500);
+}
+async function copyScript(){
+  const ok = await copyText($('#gas-code').textContent.trim() + '\n');
+  toast(ok ? '스크립트를 복사했어요. Apps Script에 붙여넣으세요' : '복사가 안 됐어요. PC에서 다시 해 주세요', 4000);
+}
+(function readSetupLink(){
+  if (!location.hash.startsWith('#web=')) return;
+  try {
+    const q = new URLSearchParams(location.hash.slice(1)), url = q.get('web') || '', pw = q.get('pw') || '';
+    if (/^https:\/\/script\.google(usercontent)?\.com\//.test(url) && pw) { web = {url, pw, sheetUrl:''}; lsSet(K_WEB, web); setTimeout(() => toast('구글 시트 연결 설정을 받았어요', 3500), 300);
+      api('ping').then(j => { web.sheetUrl = j.sheetUrl || ''; lsSet(K_WEB, web); }).catch(() => {}); }
+    history.replaceState(null, '', location.pathname + location.search);
+  } catch(e) {}
+})();
+function newOne(){ cur = newRecord(); draft(); closeSheet(); render(); toast('새 김장을 시작했어요'); }
+function copyFrom(){
+  const c = JSON.parse(JSON.stringify(cur));
+  c.id = uid(); c.title = `${year()} 김장`; c.done = {}; c.memo = ''; c.savedAt = null; c.doneDate = ''; c.results = (c.results || []).map(x => ({...x, qty:''}));
+  c.items.forEach(i => { i.price = 0; i.bought = false; });
+  cur = c; draft(); closeSheet(); render(); toast('지금 기록을 바탕으로 새로 시작했어요');
+}
+
+/* ---------- 카톡 보내기 (글자만: 카톡은 글자 공유를 잘 받음) ---------- */
+function buildText(){
+  const L = [`[${cur.title}] 절임배추 ${cur.boxes}박스${cur.pogi > 0 ? ` + 배추 ${cur.pogi}포기` : ''} (총 ${trim(r1(totalKg()))}kg)`, ''];
+  for (const g of GROUPS) {
+    const list = cur.items.filter(i => i.group === g && !i.nobuy); if (!list.length) continue;
+    L.push(`■ ${g}`);
+    for (const it of list) {
+      L.push(`- ${it.name} ${fmtQty(amount(it), it.unit)}${it.price ? ` (${won(it.price)}원)` : ''}${it.bought ? ' ✓' : ''}`);
+      if (it.id === 'baechu' && cur.pogi > 0) L.push(`- 배추(추가) ${cur.pogi}포기 (약 ${fmtQty(pogiTotal(), 'kg')})`);
+    }
+    L.push('');
+  }
+  L.push(`재료 금액 합계: ${won(costTotal())}원`, '', '■ 순서');
+  STEPS.forEach((s, i) => L.push(`${i + 1}. ${s.title}${s.time ? ` (${s.time})` : ''}`));
+  const done = cur.results.filter(x => Number(x.qty) > 0);
+  if (done.length) { L.push('', `■ 결과${cur.doneDate ? ` (${cur.doneDate.replace(/-/g, '.')})` : ''}`); done.forEach(x => L.push(`- ${x.name || '김치'} ${x.qty}${x.unit}`)); }
+  if (cur.memo.trim()) L.push('', '■ 메모', cur.memo.trim());
+  return L.join('\n');
+}
+async function shareText(){
+  const text = buildText();
+  if (navigator.share) { try { await navigator.share({text}); return; } catch(e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(text); } catch(e) {
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch(x) {} ta.remove();
+  }
+  toast('재료 목록을 복사했어요. 카톡에 붙여넣어 주세요', 4000);
+}
+
+render();
+</script>
+</body>
+</html>
