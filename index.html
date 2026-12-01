@@ -221,10 +221,10 @@ function del_(id) {
 </script>
 <script>
 'use strict';
-/* 김장 계산기 v1.3 (구글 시트 저장)
-   기준: 절임배추 20kg × 3박스 = 60kg (손글씨 메모)
+/* 김장 계산기 v1.4 (구글 시트 저장)
+   기준: 절임배추 20kg × 3박스 + 배추 2포기 (손글씨 메모)
    메모에 수량이 없던 재료는 '추천' 표시 — 기준량 수정에서 바꿀 수 있음 */
-const BASE_KG = 60;
+const BASE_BOXKG = 60, BASE_POGI = 2;   // 메모 기준: 3박스(60kg) + 2포기
 const UNITS = ['kg','g','L','개','단','대','장','큰술','작은술'];
 const GROUPS = ['배추·채소','양념','육수·풀','단맛·기타'];
 const DEFAULT_ITEMS = [
@@ -260,7 +260,7 @@ const STEPS = [
   {title:'배추 물빼기', time:'2시간', tip:'절임배추를 채반에 엎어 물을 뺍니다.', mats:[{id:'baechu'}]},
   {title:'무채 썰기', tip:'', mats:[{id:'mu', part:14/15, lb:'무채용'}]},
   {title:'채소 다듬기 · 마늘 생강 갈기', tip:'갓·쪽파·양파·대파를 다듬고, 마늘과 생강은 갈아 둡니다.', mats:[{id:'gat'},{id:'jjokpa'},{id:'onion'},{id:'daepa'},{id:'garlic'},{id:'ginger'}]},
-  {title:'육수 끓이기', tip:'끓여서 육수 1.5L를 만듭니다 (60kg 기준).', mats:[{id:'water'},{id:'pollock'},{id:'pear1'},{id:'apple1'},{id:'kelp'},{id:'shiitake'},{id:'onion', lb:'다듬은 것 일부'},{id:'paroot'},{id:'mu', part:1/15, lb:'육수용'}]},
+  {title:'육수 끓이기', tip:'끓여서 육수 1.5L를 만듭니다.', mats:[{id:'water'},{id:'pollock'},{id:'pear1'},{id:'apple1'},{id:'kelp'},{id:'shiitake'},{id:'onion', lb:'다듬은 것 일부'},{id:'paroot'},{id:'mu', part:1/15, lb:'육수용'}]},
   {title:'풀 쑤기', tip:'육수에 찹쌀가루를 풀어 쑨 뒤 식힙니다.', mats:[{yuksu:true},{id:'rice'}]},
   {title:'양념 숙성', tip:'아래 재료를 모두 섞어 숙성합니다.', mats:[{pul:true},{id:'saeu'},{id:'saeujeot'},{id:'gochu'},{id:'myeolchi'},{id:'garlic', lb:'다진'},{id:'ginger', lb:'다진'},{id:'redpep'},{id:'pear2', lb:'간'},{id:'apple2', lb:'간'},{id:'newsugar'},{id:'miwon'},{id:'maesil'}]},
   {title:'버무리기', tip:'물 뺀 배추에 양념과 채소를 고루 버무립니다.', mats:[{id:'baechu'},{yangnyeom:true},{id:'mu', part:14/15, lb:'무채'},{id:'gat'},{id:'jjokpa'},{id:'daepa'}]},
@@ -295,11 +295,11 @@ function lsGet(k, d){ try { const s = localStorage.getItem(k); return s ? JSON.p
 function lsSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e) { return false; } }
 function newRecord(){
   return {id:uid(), title:`${year()} 김장`, boxes:3, boxKg:20,
-    items:DEFAULT_ITEMS.map(i => ({...i, price:0, bought:false})), done:{}, memo:'', results:[{name:'배추김치', qty:'', unit:'통'}], doneDate:'', pogi:0, pogiKg:2.3, savedAt:null};
+    items:DEFAULT_ITEMS.map(i => ({...i, price:0, bought:false})), done:{}, memo:'', results:[{name:'배추김치', qty:'', unit:'통'}], doneDate:'', pogi:2, pogiKg:2.3, pogiPrice:0, savedAt:null};
 }
 let cur = lsGet(K_DRAFT, null) || newRecord();
 if (!Array.isArray(cur.items)) cur = newRecord();
-const fixRec = r => { if (!Array.isArray(r.results)) r.results = [{name:'배추김치', qty:'', unit:'통'}]; if (r.doneDate == null) r.doneDate = ''; if (r.pogi == null) r.pogi = 0; if (!(r.pogiKg > 0)) r.pogiKg = 2.3; return r; };
+const fixRec = r => { if (!Array.isArray(r.results)) r.results = [{name:'배추김치', qty:'', unit:'통'}]; if (r.doneDate == null) r.doneDate = ''; if (r.pogi == null) r.pogi = 0; if (r.pogiPrice == null) r.pogiPrice = 0; if (!(r.pogiKg > 0)) r.pogiKg = 2.3; return r; };
 fixRec(cur);
 const view = {tab:'items', edit:false};
 const draft = () => lsSet(K_DRAFT, cur);
@@ -308,10 +308,11 @@ const draft = () => lsSet(K_DRAFT, cur);
 const boxTotal = (r = cur) => (Number(r.boxes) || 0) * (Number(r.boxKg) || 0);
 const pogiTotal = (r = cur) => (Number(r.pogi) || 0) * (Number(r.pogiKg) || 0);
 const totalKg = (r = cur) => boxTotal(r) + pogiTotal(r);
-const factor = () => totalKg() / BASE_KG;
+const baseKg = () => BASE_BOXKG + BASE_POGI * (Number(cur.pogiKg) || 2.3);
+const factor = () => totalKg() / baseKg();
 const itemOf = id => cur.items.find(i => i.id === id);
 const amount = (it, part = 1) => it.id === 'baechu' ? boxTotal() * part : it.base * factor() * part;
-const costTotal = () => cur.items.reduce((s, i) => s + (Number(i.price) || 0), 0);
+const costTotal = () => cur.items.reduce((s, i) => s + (Number(i.price) || 0), 0) + (Number(cur.pogiPrice) || 0);
 
 /* ---------- 화면 ---------- */
 function render(){
@@ -354,7 +355,7 @@ function itemsHtml(){
   let h = `<div class="inrow" style="justify-content:space-between;margin:0 2px 4px">
     <span class="muted small">${trim(r1(totalKg()))}kg 기준 · 금액은 산 값 그대로 입력</span>
     <button class="btn ghost" style="height:40px;font-size:15px" onclick="toggleEdit()">${view.edit ? '수정 끝' : '기준량 수정·추가'}</button></div>`;
-  if (view.edit) h += `<div class="card small" style="background:var(--amber-soft);border-color:#f1dcae">기준량은 <b>절임배추 60kg(20kg × 3박스)</b> 기준으로 넣어요. 박스 수를 바꾸면 자동으로 비례 계산돼요.<br><button class="btn red full" style="margin:10px 0 0" onclick="openAdd()">＋ 재료 추가</button></div>`;
+  if (view.edit) h += `<div class="card small" style="background:var(--amber-soft);border-color:#f1dcae">기준량은 메모대로 <b>절임배추 3박스(60kg) + 배추 2포기</b> 기준으로 넣어요. 박스·포기 수를 바꾸면 자동으로 비례 계산돼요.<br><button class="btn red full" style="margin:10px 0 0" onclick="openAdd()">＋ 재료 추가</button></div>`;
   for (const g of GROUPS) {
     const list = cur.items.filter(i => i.group === g);
     if (!list.length) continue;
@@ -365,7 +366,8 @@ function itemsHtml(){
         <div class="stepper"><button onclick="setPogi(-1)" aria-label="포기 빼기">−</button><input id="pogi" inputmode="numeric" value="${cur.pogi}" aria-label="포기 수"><button onclick="setPogi(1)" aria-label="포기 더하기">＋</button></div>
         <span style="font-weight:800">포기</span>
         <span class="per" style="margin:0 0 0 auto"><span style="white-space:nowrap">1포기</span><input id="pogiKg" inputmode="decimal" value="${cur.pogiKg}">kg</span></div>
-      <div class="small muted" style="margin-top:6px">절임배추 20kg에 보통 7~10포기라 1포기 약 2.3kg으로 계산해요. 넣은 만큼 총 배추에 더해지고 재료량이 다시 계산돼요.</div>
+      <div class="small muted" style="margin-top:6px">절임배추 20kg에 보통 7~10포기라 1포기 약 2.3kg으로 계산해요. 메모 기준은 3박스 + 2포기예요.</div>
+      <div class="price" style="margin-top:8px"><span class="small muted">금액</span><input id="pogiPrice" inputmode="numeric" placeholder="0" value="${cur.pogiPrice ? won(cur.pogiPrice) : ''}"><span class="small">원</span></div>
 </div>`;
     for (const it of list) {
       const extra = it.id === 'mu' ? ` · 약 ${trim(half(amount(it) / 5))}단` : '';
@@ -374,7 +376,7 @@ function itemsHtml(){
         <span class="nm">${esc(it.name)}</span><span class="qty">${fmtQty(amount(it), it.unit)}</span>
         <div class="sub">${it.memo ? '' : '<span class="badge">추천</span>'}${esc(it.note)}${extra}</div>
         ${it.nobuy ? '' : `<div class="price"><span class="small muted">금액</span><input data-act="price" inputmode="numeric" placeholder="0" value="${it.price ? won(it.price) : ''}"><span class="small">원</span></div>`}
-        ${view.edit ? `<div class="edit"><span class="small muted">60kg 기준</span><input data-act="base" inputmode="decimal" value="${it.base}" style="width:84px">
+        ${view.edit ? `<div class="edit"><span class="small muted">3박스+2포기 기준</span><input data-act="base" inputmode="decimal" value="${it.base}" style="width:84px">
           <select data-act="unit">${UNITS.map(u => `<option ${u === it.unit ? 'selected' : ''}>${u}</option>`).join('')}</select>
           <button class="del" data-act="del">삭제</button></div>` : ''}
       </div>`;
@@ -448,6 +450,7 @@ function bind(){
   $('#boxes').addEventListener('change', e => { cur.boxes = Math.max(0, Math.min(99, numOf(e.target.value))); draft(); render(); });
   const memo = $('#memo'); if (memo) memo.addEventListener('input', e => { cur.memo = e.target.value; draft(); });
   const pg = $('#pogi'); if (pg) pg.addEventListener('change', e => { cur.pogi = Math.max(0, Math.min(999, numOf(e.target.value))); draft(); render(); });
+  const pp = $('#pogiPrice'); if (pp) pp.addEventListener('input', e => { const n = numOf(e.target.value); cur.pogiPrice = n; e.target.value = n ? won(n) : ''; draft(); updateTotals(); });
   const pk = $('#pogiKg'); if (pk) pk.addEventListener('change', e => { const v = parseFloat(e.target.value); if (v > 0 && v < 20) cur.pogiKg = Math.round(v * 100) / 100; draft(); render(); });
   const dd = $('#doneDate'); if (dd) dd.addEventListener('change', e => { cur.doneDate = e.target.value; draft(); });
   if (view.tab === 'result') {
@@ -508,7 +511,7 @@ $('#sheetbg').addEventListener('click', e => { if (e.target.id === 'sheetbg') cl
 function openAdd(){
   openSheet(`<div class="sheet-h"><b>재료 추가</b><button class="x" onclick="closeSheet()" aria-label="닫기">✕</button></div>
     <label class="fld">재료 이름<input id="aname" placeholder="예: 굴" autocomplete="off"></label>
-    <div style="display:flex;gap:8px"><label class="fld" style="flex:1">60kg 기준 양<input id="abase" inputmode="decimal" placeholder="예: 1"></label>
+    <div style="display:flex;gap:8px"><label class="fld" style="flex:1">3박스+2포기 기준 양<input id="abase" inputmode="decimal" placeholder="예: 1"></label>
       <label class="fld" style="width:110px">단위<select id="aunit">${UNITS.map(u => `<option>${u}</option>`).join('')}</select></label></div>
     <label class="fld">분류<select id="agroup">${GROUPS.map(g => `<option ${g === '양념' ? 'selected' : ''}>${g}</option>`).join('')}</select></label>
     <p class="small muted" style="margin:0 2px 12px">추가한 재료는 순서 화면의 '양념 숙성' 단계에 함께 나와요.</p>
@@ -548,7 +551,8 @@ function withRec(r, fn){ const keep = cur; cur = r; try { return fn(); } finally
 function summaryOf(r){
   return withRec(fixRec(r), () => ({savedAt:nowText(), boxes:Number(r.boxes) || 0, boxKg:Number(r.boxKg) || 0, pogi:Number(r.pogi) || 0,
     totalKg:r1(totalKg()), cost:costTotal(), result:resultText(r), doneDate:r.doneDate || '',
-    items:r.items.filter(i => !i.nobuy).map(i => ({group:i.group, name:i.name, qty:fmtQty(amount(i), i.unit), price:Number(i.price) || 0, bought:!!i.bought}))}));
+    items:[...(r.pogi > 0 || r.pogiPrice > 0 ? [{group:'배추·채소', name:'배추 (포기 추가)', qty:`${r.pogi}포기 (약 ${fmtQty(pogiTotal(), 'kg')})`, price:Number(r.pogiPrice) || 0, bought:false}] : []),
+      ...r.items.filter(i => !i.nobuy).map(i => ({group:i.group, name:i.name, qty:fmtQty(amount(i), i.unit), price:Number(i.price) || 0, bought:!!i.bought}))]}));
 }
 function keepLocal(r){
   const recs = lsGet(K_RECS, []), j = recs.findIndex(x => x.id === r.id), copy = JSON.parse(JSON.stringify(r));
@@ -582,7 +586,7 @@ function recLine(r, kg, cost, result, date){
 }
 function localRows(list, upload){
   return list.map(r => {
-    const kg = totalKg(r), cost = (r.items || []).reduce((s, i) => s + (Number(i.price) || 0), 0);
+    const kg = totalKg(r), cost = (r.items || []).reduce((s, i) => s + (Number(i.price) || 0), 0) + (Number(r.pogiPrice) || 0);
     return `<div class="rec"><div><div class="t">${esc(r.title)}${r.id === cur.id ? ' <span class="badge">지금 보는 중</span>' : ''}</div>
       <div class="small muted">${recLine(r, kg, cost, resultText(r), r.doneDate || r.savedAt)}</div></div>
       <button class="open" onclick="loadRecord('${r.id}')">열기</button>${upload ? `<button onclick="uploadRecord('${r.id}')">☁ 올리기</button>` : `<button onclick="delRecord('${r.id}')">삭제</button>`}</div>`;
@@ -649,7 +653,7 @@ function openWebSetup(){
       <button class="btn ghost full" onclick="webDisconnect()">연결 끊기 (이 폰에만 저장)</button>` : ''}
     <div class="card small" style="margin-top:6px"><b>처음 설정 (PC에서 하면 편해요)</b>
       <ol style="margin:8px 0 10px;padding-left:20px;line-height:1.7">
-        <li>sheets.new 에서 새 구글 시트를 만들고 이름을 "김장 기록"으로 해요.</li>
+        <li><a href="https://sheets.new" target="_blank" rel="noopener" style="color:var(--red);font-weight:800">새 구글 시트 만들기 (sheets.new)</a>를 눌러 시트를 만들고, 이름을 "김장 기록"으로 해요.</li>
         <li>메뉴 <b>확장 프로그램 → Apps Script</b>를 열어요.</li>
         <li>있던 코드를 모두 지우고, 아래 버튼으로 복사한 스크립트를 붙여넣어요. 맨 위 <b>PASSWORD</b>를 원하는 비밀번호로 바꾸고 저장(💾)해요.</li>
         <li><b>배포 → 새 배포 → 유형: 웹 앱</b>, 실행 계정: <b>나</b>, 액세스 권한: <b>모든 사용자</b> → 배포 → 권한 허용.</li>
@@ -700,7 +704,7 @@ function newOne(){ cur = newRecord(); draft(); closeSheet(); render(); toast('�
 function copyFrom(){
   const c = JSON.parse(JSON.stringify(cur));
   c.id = uid(); c.title = `${year()} 김장`; c.done = {}; c.memo = ''; c.savedAt = null; c.doneDate = ''; c.results = (c.results || []).map(x => ({...x, qty:''}));
-  c.items.forEach(i => { i.price = 0; i.bought = false; });
+  c.items.forEach(i => { i.price = 0; i.bought = false; }); c.pogiPrice = 0;
   cur = c; draft(); closeSheet(); render(); toast('지금 기록을 바탕으로 새로 시작했어요');
 }
 
@@ -712,7 +716,7 @@ function buildText(){
     L.push(`■ ${g}`);
     for (const it of list) {
       L.push(`- ${it.name} ${fmtQty(amount(it), it.unit)}${it.price ? ` (${won(it.price)}원)` : ''}${it.bought ? ' ✓' : ''}`);
-      if (it.id === 'baechu' && cur.pogi > 0) L.push(`- 배추(추가) ${cur.pogi}포기 (약 ${fmtQty(pogiTotal(), 'kg')})`);
+      if (it.id === 'baechu' && cur.pogi > 0) L.push(`- 배추(추가) ${cur.pogi}포기 (약 ${fmtQty(pogiTotal(), 'kg')})${cur.pogiPrice ? ` (${won(cur.pogiPrice)}원)` : ''}`);
     }
     L.push('');
   }
